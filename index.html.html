@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libro de Compras y Ventas - Pequeño Contribuyente</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+            background-color: #f8fafc;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #1a365d;
+            text-align: center;
+            margin-bottom: 5px;
+            font-size: 28px;
+            position: relative;
+            padding-bottom: 10px;
+        }
+        h1:after {
+            content: "";
+            display: block;
+            width: 100px;
+            height: 3px;
+            background: linear-gradient(90deg, #2b6cb0, #1a365d);
+            margin: 10px auto 0;
+        }
+        h2.subtitle {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #555;
+            font-weight: normal;
+            font-size: 16px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 25px;
+            border: none;
+            border-radius: 10px;
+            background: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+            animation: fadeIn 0.5s ease-out;
+        }
+        .section:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 20px;
+            font-size: 9pt;
+            table-layout: auto;
+            overflow: hidden;
+        }
+        th {
+            position: sticky;
+            top: 0;
+        }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 8px 10px;
+            text-align: left;
+        }
+        #tablaFacturasCompras thead tr {
+            background-color: #2b6cb0;
+            color: white;
+        }
+        #tablaFacturasVentas thead tr {
+            background-color: #3182ce;
+            color: white;
+        }
+        .section h2 {
+            background-color: #f5f5f5;
+            padding: 12px 15px;
+            border-radius: 8px 8px 0 0;
+            margin: -25px -25px 20px -25px;
+            font-size: 14pt;
+            display: flex;
+            align-items: center;
+        }
+        #compras-section h2:before {
+            content: "📦";
+            margin-right: 10px;
+            font-size: 18px;
+        }
+        #ventas-section h2:before {
+            content: "💰";
+            margin-right: 10px;
+            font-size: 18px;
+        }
+        tbody tr {
+            transition: background 0.2s;
+        }
+        tbody tr:hover {
+            background-color: #f0f7ff !important;
+        }
+        tr.anulada {
+            background-color: #ffecec;
+            text-decoration: line-through;
+            color: #999;
+        }
+        .totals {
+            font-weight: bold;
+            margin-top: 15px;
+            font-size: 10pt;
+            padding: 8px 12px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            display: inline-block;
+        }
+        .tax {
+            font-weight: bold;
+            margin-top: 10px;
+            font-size: 10pt;
+            color: #d32f2f;
+            padding: 8px 12px;
+            background-color: #ffebee;
+            border-radius: 5px;
+            display: inline-block;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 10pt;
+            color: #444;
+        }
+        input, select {
+            padding: 10px 12px;
+            width: 100%;
+            max-width: 250px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 10pt;
+            transition: border 0.3s, box-shadow 0.3s;
+            background-color: #f9f9f9;
+        }
+        input:focus, select:focus {
+            border-color: #3182ce;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
+        }
+        button {
+            background: linear-gradient(135deg, #1a365d, #2b6cb0);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 12pt;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 14px rgba(0,0,0,0.15);
+            background: linear-gradient(135deg, #2b6cb0, #1a365d);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .columns {
+            display: flex;
+            gap: 25px;
+        }
+        .column {
+            flex: 1;
+        }
+        .file-input-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .file-input-container label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 12px 15px;
+            background: #f0f7ff;
+            border-radius: 6px;
+            border: 1px dashed #3182ce;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        .file-input-container label:hover {
+            background: #e1f0ff;
+        }
+        .file-input-container label:before {
+            content: "📁";
+            font-size: 16px;
+        }
+        .file-input-container input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            cursor: pointer;
+        }
+        .file-count {
+            background: #3182ce;
+            color: white;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            margin-left: 5px;
+        }
+        .manual-input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        .manual-input-container input {
+            flex: 1;
+            max-width: 300px;
+        }
+        .manual-input-container button {
+            padding: 10px 15px;
+            font-size: 10pt;
+            white-space: nowrap;
+        }
+        .datos-emisor {
+            background-color: #ebf8ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2b6cb0;
+        }
+        .datos-emisor p {
+            margin: 8px 0;
+            font-size: 11pt;
+        }
+        .datos-emisor strong {
+            color: #2c5282;
+        }
+        tr td[colspan] {
+            font-style: italic;
+            padding: 15px !important;
+            text-align: center;
+            color: #777;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media (max-width: 768px) {
+            .columns {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .section {
+                padding: 20px 15px;
+            }
+            h1 {
+                font-size: 24px;
+            }
+            .manual-input-container {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .manual-input-container input {
+                max-width: 100%;
+            }
+            .manual-input-container button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Libro de Compras y Ventas</h1>
+        <h2 class="subtitle">Sistema para Pequeño Contribuyente</h2>
+
+        <!-- Sección para datos del contribuyente -->
+        <div class="section">
+            <h2>Datos del Contribuyente</h2>
+            <div class="datos-emisor" id="datosEmisorDisplay" style="display: none;">
+                <p><strong>Nombre:</strong> <span id="displayNombre">No especificado</span></p>
+                <p><strong>NIT:</strong> <span id="displayNit">No especificado</span></p>
+            </div>
+            
+            <div class="manual-input-container">
+                <input type="text" id="nombreManualInput" placeholder="Ingrese nombre completo">
+                <button onclick="agregarNombreManual()">Guardar Nombre</button>
+            </div>
+            
+            <div class="manual-input-container">
+                <input type="text" id="nitManualInput" placeholder="Ingrese NIT (sin guiones)">
+                <button onclick="agregarNitManual()">Guardar NIT</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="columns">
+                <div class="column">
+                    <div class="form-group">
+                        <label for="mesSelect">Mes:</label>
+                        <select id="mesSelect">
+                            <option value="1">Enero</option>
+                            <option value="2">Febrero</option>
+                            <option value="3">Marzo</option>
+                            <option value="4">Abril</option>
+                            <option value="5">Mayo</option>
+                            <option value="6">Junio</option>
+                            <option value="7">Julio</option>
+                            <option value="8">Agosto</option>
+                            <option value="9">Septiembre</option>
+                            <option value="10">Octubre</option>
+                            <option value="11">Noviembre</option>
+                            <option value="12">Diciembre</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="column">
+                    <div class="form-group">
+                        <label for="anioInput">Año:</label>
+                        <input type="number" id="anioInput" min="2000" max="2100" value="2023">
+                    </div>
+                </div>
+                <div class="column">
+                    <div class="form-group">
+                        <label for="folioInput">Folio:</label>
+                        <input type="number" id="folioInput" min="1" value="1">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="columns">
+            <div class="column">
+                <div class="section" id="compras-section">
+                    <h2>Libro de Compras</h2>
+                    <div class="file-input-container">
+                        <label for="xmlInputCompras">
+                            Seleccionar XML de Compras
+                            <span class="file-count" id="countCompras">0</span>
+                        </label>
+                        <input type="file" id="xmlInputCompras" accept=".xml" multiple>
+                    </div>
+                    <table id="tablaFacturasCompras">
+                        <thead>
+                            <tr>
+                                <th>No.</th>
+                                <th>Fecha</th>
+                                <th>Serie</th>
+                                <th>No. Factura</th>
+                                <th>NIT Proveedor</th>
+                                <th>Nombre del proveedor</th>
+                                <th>Total</th>
+                                <th>Anulada</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="8">Sin movimiento</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="totals">Total Compras: <span id="totalGeneralCompras">Q0.00</span></div>
+                </div>
+            </div>
+            <div class="column">
+                <div class="section" id="ventas-section">
+                    <h2>Libro de Ventas</h2>
+                    <div class="file-input-container">
+                        <label for="xmlInputVentas">
+                            Seleccionar XML de Ventas
+                            <span class="file-count" id="countVentas">0</span>
+                        </label>
+                        <input type="file" id="xmlInputVentas" accept=".xml" multiple>
+                    </div>
+                    <table id="tablaFacturasVentas">
+                        <thead>
+                            <tr>
+                                <th>No.</th>
+                                <th>Fecha</th>
+                                <th>Serie</th>
+                                <th>No. Factura</th>
+                                <th>NIT Cliente</th>
+                                <th>Nombre del cliente</th>
+                                <th>Total</th>
+                                <th>Anulada</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="8">Sin movimiento</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="totals">Total Ventas: <span id="totalGeneralVentas">Q0.00</span></div>
+                    <div class="tax" id="impuestoVentas">Impuesto a pagar (5%): Q0.00</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" style="text-align: center;">
+            <button onclick="generarLibroPDF()">
+                <span>Generar Libro en PDF</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let datosCompras = [];
+        let datosVentas = [];
+        let nombreEmisorVentas = "";
+        let nitEmisorVentas = "";
+
+        // Función para agregar nombre manualmente
+        function agregarNombreManual() {
+            const nombreInput = document.getElementById('nombreManualInput');
+            const nombre = nombreInput.value.trim();
+            
+            if (nombre) {
+                nombreEmisorVentas = nombre;
+                document.getElementById('displayNombre').textContent = nombre;
+                document.getElementById('datosEmisorDisplay').style.display = 'block';
+                nombreInput.value = '';
+                alert("Nombre guardado correctamente");
+            } else {
+                alert("Por favor ingrese un nombre válido");
+            }
+        }
+
+        // Función para agregar NIT manualmente
+        function agregarNitManual() {
+            const nitInput = document.getElementById('nitManualInput');
+            let nit = nitInput.value.trim().replace(/-/g, '');
+            
+            if (nit) {
+                nitEmisorVentas = nit;
+                
+                // Formatear para visualización
+                let nitDisplay = nit;
+                if (/^\d{9}$/.test(nit)) {
+                    nitDisplay = `${nit.substring(0, 4)}-${nit.substring(4, 8)}-${nit.substring(8)}`;
+                }
+                
+                document.getElementById('displayNit').textContent = nitDisplay;
+                document.getElementById('datosEmisorDisplay').style.display = 'block';
+                nitInput.value = '';
+                alert("NIT guardado correctamente");
+            } else {
+                alert("Por favor ingrese un NIT válido");
+            }
+        }
+
+        // Contadores de archivos
+        document.getElementById('xmlInputCompras').addEventListener('change', function() {
+            document.getElementById('countCompras').textContent = this.files.length;
+            leerXML('compras');
+        });
+        
+        document.getElementById('xmlInputVentas').addEventListener('change', function() {
+            document.getElementById('countVentas').textContent = this.files.length;
+            leerXML('ventas');
+        });
+
+        function leerXML(tipo) {
+            const input = document.getElementById(tipo === 'compras' ? 'xmlInputCompras' : 'xmlInputVentas');
+            const files = input.files;
+            const tabla = document.getElementById(tipo === 'compras' ? 'tablaFacturasCompras' : 'tablaFacturasVentas').querySelector("tbody");
+            tabla.innerHTML = "";
+
+            const datosTemp = [];
+
+            if (files.length === 0) {
+                // Mostrar "Sin movimiento" cuando no hay archivos
+                const fila = document.createElement("tr");
+                fila.innerHTML = `<td colspan="8">Sin movimiento</td>`;
+                tabla.appendChild(fila);
+                return;
+            }
+
+            Array.from(files).forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const parser = new DOMParser();
+                        const xmlDoc = parser.parseFromString(e.target.result, "text/xml");
+
+                        // Manejar namespaces
+                        const nsResolver = function(prefix) {
+                            const ns = {
+                                'dte': 'http://www.sat.gob.gt/dte/fel/0.2.0',
+                                'ds': 'http://www.w3.org/2000/09/xmldsig#',
+                                'xsi': 'http://www.w3.org/2001/XMLSchema-instance'
+                            };
+                            return ns[prefix] || null;
+                        };
+
+                        // Función helper para obtener nodos con namespace
+                        function getNode(xpath, context) {
+                            return xmlDoc.evaluate(xpath, context || xmlDoc, nsResolver, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+                        }
+
+                        // Obtener datos generales
+                        const datosGenerales = getNode('//dte:DatosGenerales');
+                        const receptor = getNode('//dte:Receptor');
+                        const emisor = getNode('//dte:Emisor');
+                        const totalNode = getNode('//dte:GranTotal');
+                        const numeroAutorizacion = getNode('//dte:NumeroAutorizacion');
+
+                        // Obtener valores con comprobación segura
+                        const fecha = datosGenerales && datosGenerales.getAttribute("FechaHoraEmision") ?
+                            datosGenerales.getAttribute("FechaHoraEmision").split("T")[0] :
+                            "N/A";
+
+                        const total = parseFloat(totalNode ? totalNode.textContent : "0");
+
+                        const noFactura = (numeroAutorizacion && numeroAutorizacion.getAttribute("Numero")) ?
+                            numeroAutorizacion.getAttribute("Numero") :
+                            (datosGenerales && datosGenerales.getAttribute("NumeroDocumento")) ?
+                            datosGenerales.getAttribute("NumeroDocumento") :
+                            "N/A";
+
+                        // Datos específicos para Compras (Emisor = Proveedor) y Ventas (Receptor = Cliente)
+                        let nit, nombre;
+                        if (tipo === 'compras') {
+                            nit = emisor && emisor.getAttribute("NITEmisor") ? 
+                                emisor.getAttribute("NITEmisor") : 
+                                emisor.getAttribute("IDEmisor") || "N/A";
+                            
+                            nombre = emisor && emisor.getAttribute("NombreEmisor") ? 
+                                emisor.getAttribute("NombreEmisor") : 
+                                "N/A";
+                        } else {
+                            nit = receptor && receptor.getAttribute("IDReceptor") ?
+                                receptor.getAttribute("IDReceptor") :
+                                "N/A";
+
+                            nombre = receptor && receptor.getAttribute("NombreReceptor") ?
+                                receptor.getAttribute("NombreReceptor") :
+                                "N/A";
+
+                            // Actualizar datos del contribuyente (emisor de ventas) si no existen manuales
+                            if (emisor) {
+                                if (!nombreEmisorVentas) {
+                                    nombreEmisorVentas = emisor.getAttribute("NombreEmisor") || "";
+                                }
+                                if (!nitEmisorVentas) {
+                                    nitEmisorVentas = emisor.getAttribute("NITEmisor") || emisor.getAttribute("IDEmisor") || "";
+                                }
+                                
+                                // Actualizar display si es la primera vez
+                                if (nombreEmisorVentas) {
+                                    document.getElementById('displayNombre').textContent = nombreEmisorVentas;
+                                    document.getElementById('datosEmisorDisplay').style.display = 'block';
+                                }
+                                if (nitEmisorVentas) {
+                                    let nitDisplay = nitEmisorVentas;
+                                    if (/^\d{9}$/.test(nitEmisorVentas)) {
+                                        nitDisplay = `${nitEmisorVentas.substring(0, 4)}-${nitEmisorVentas.substring(4, 8)}-${nitEmisorVentas.substring(8)}`;
+                                    }
+                                    document.getElementById('displayNit').textContent = nitDisplay;
+                                    document.getElementById('datosEmisorDisplay').style.display = 'block';
+                                }
+                            }
+                        }
+
+                        const fila = document.createElement("tr");
+                        fila.innerHTML = `
+                            <td>${datosTemp.length + 1}</td>
+                            <td>${fecha}</td>
+                            <td>${noFactura.split("-")[0] || "N/A"}</td>
+                            <td>${noFactura}</td>
+                            <td>${nit}</td>
+                            <td>${nombre}</td>
+                            <td>Q${total.toFixed(2)}</td>
+                            <td><input type="checkbox" class="anulada-checkbox" onchange="actualizarEstadoAnulada(this)"></td>
+                        `;
+                        tabla.appendChild(fila);
+
+                        datosTemp.push({
+                            fecha,
+                            total,
+                            noFactura,
+                            nitReceptor: nit,
+                            nombreCliente: nombre,
+                            anulada: false
+                        });
+
+                        if (tipo === 'compras') {
+                            datosCompras = datosTemp;
+                        } else {
+                            datosVentas = datosTemp;
+                        }
+
+                        actualizarTotales();
+                    } catch (error) {
+                        console.error("Error al procesar el archivo XML:", error);
+                        alert(`Error al procesar el archivo ${file.name}. Verifique que sea un XML válido.`);
+                    }
+                };
+                reader.onerror = function() {
+                    alert(`Error al leer el archivo ${file.name}`);
+                };
+                reader.readAsText(file);
+            });
+        }
+
+        function actualizarEstadoAnulada(checkbox) {
+            const fila = checkbox.closest("tr");
+            const tabla = checkbox.closest("table").id;
+            const index = fila.rowIndex - 1;
+
+            if (tabla === "tablaFacturasCompras") {
+                datosCompras[index].anulada = checkbox.checked;
+            } else {
+                datosVentas[index].anulada = checkbox.checked;
+            }
+
+            fila.classList.toggle("anulada", checkbox.checked);
+            actualizarTotales();
+        }
+
+        function actualizarTotales() {
+            const totalCompras = datosCompras.filter(f => !f.anulada).reduce((sum, f) => sum + f.total, 0);
+            const totalVentas = datosVentas.filter(f => !f.anulada).reduce((sum, f) => sum + f.total, 0);
+            const impuestoVentas = totalVentas * 0.05;
+
+            document.getElementById("totalGeneralCompras").textContent = `Q${totalCompras.toFixed(2)}`;
+            document.getElementById("totalGeneralVentas").textContent = `Q${totalVentas.toFixed(2)}`;
+            document.getElementById("impuestoVentas").textContent = `Impuesto a pagar (5%): Q${impuestoVentas.toFixed(2)}`;
+        }
+
+        function generarLibroPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ 
+                orientation: "landscape", 
+                unit: "mm",
+                format: "a4" 
+            });
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const margin = 5;
+            const folio = document.getElementById("folioInput").value || "1";
+            const mesNumero = document.getElementById("mesSelect").value;
+            const anio = document.getElementById("anioInput").value;
+            
+            // Convertir número de mes a nombre
+            const meses = [
+                "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+                "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+            ];
+            const mesNombre = meses[parseInt(mesNumero) - 1];
+
+            // Encabezado principal
+            doc.setFontSize(12);
+            doc.setFont("helvetica", "bold");
+            doc.text("LIBRO DE COMPRAS Y VENTAS - PEQUEÑO CONTRIBUYENTE", pageWidth / 2, 10, { align: "center" });
+            
+            // Nombre y NIT en líneas separadas (prioriza datos manuales)
+            doc.setFontSize(10);
+            
+            // Mostrar el nombre (manual > XML > "No especificado")
+            const nombreMostrar = nombreEmisorVentas || "No especificado";
+            doc.text(`Nombre: ${nombreMostrar}`, pageWidth / 2, 15, { align: "center" });
+            
+            // Mostrar el NIT con formato
+            let nitFormateado = "No especificado";
+            if (nitEmisorVentas) {
+                nitFormateado = nitEmisorVentas;
+                if (/^\d{9}$/.test(nitEmisorVentas)) {
+                    nitFormateado = `${nitEmisorVentas.substring(0, 4)}-${nitEmisorVentas.substring(4, 8)}-${nitEmisorVentas.substring(8)}`;
+                }
+            }
+            doc.text(`NIT: ${nitFormateado}`, pageWidth / 2, 20, { align: "center" });
+            
+            // Mes centrado y Folio a la derecha
+            doc.text(`Mes: ${mesNombre} ${anio}`, pageWidth / 2, 25, { align: "center" });
+            doc.text(`Folio: ${folio}`, pageWidth - margin - 10, 25, { align: "right" });
+
+            // Configuración de tablas
+            const startY = 30;
+            const colWidth = (pageWidth / 2) - (margin * 1.5);
+
+            // Títulos de tablas CENTRADOS sobre cada tabla
+            doc.setFontSize(11);
+            doc.setFont("helvetica", "bold");
+            doc.text("LIBRO DE COMPRAS", margin + colWidth / 2, startY - 2, { align: "center" });
+            doc.text("LIBRO DE VENTAS", pageWidth / 2 + margin + colWidth / 2, startY - 2, { align: "center" });
+
+            // Columnas personalizadas
+            const columnas = [
+                { header: "#", dataKey: "index", width: 8 },
+                { header: "Fecha", dataKey: "fecha", width: 15 },
+                { header: "Serie", dataKey: "serie", width: 12 },
+                { header: "No. Factura", dataKey: "factura", width: 20 },
+                { header: "NIT", dataKey: "nit", width: 20 },
+                { header: "Nombre", dataKey: "nombre", width: 30 },
+                { header: "Total", dataKey: "total", width: 15 }
+            ];
+
+            // Preparar datos para PDF
+            const datosComprasPDF = datosCompras.length > 0 ? 
+                datosCompras.map((f, i) => ({
+                    index: i + 1,
+                    fecha: f.fecha,
+                    serie: f.noFactura.split("-")[0] || "N/A",
+                    factura: f.noFactura,
+                    nit: f.nitReceptor,
+                    nombre: f.nombreCliente,
+                    total: f.anulada ? "ANULADA" : `Q${f.total.toFixed(2)}`,
+                    anulada: f.anulada
+                })) : [{
+                    index: 1,
+                    fecha: "",
+                    serie: "",
+                    factura: "",
+                    nit: "",
+                    nombre: "SIN MOVIMIENTO",
+                    total: "",
+                    anulada: false
+                }];
+
+            const datosVentasPDF = datosVentas.length > 0 ? 
+                datosVentas.map((f, i) => ({
+                    index: i + 1,
+                    fecha: f.fecha,
+                    serie: f.noFactura.split("-")[0] || "N/A",
+                    factura: f.noFactura,
+                    nit: f.nitReceptor,
+                    nombre: f.nombreCliente,
+                    total: f.anulada ? "ANULADA" : `Q${f.total.toFixed(2)}`,
+                    anulada: f.anulada
+                })) : [{
+                    index: 1,
+                    fecha: "",
+                    serie: "",
+                    factura: "",
+                    nit: "",
+                    nombre: "SIN MOVIMIENTO",
+                    total: "",
+                    anulada: false
+                }];
+
+            // Calcular totales (excluyendo facturas anuladas)
+            const totalCompras = datosCompras.filter(f => !f.anulada).reduce((sum, f) => sum + f.total, 0);
+            const totalVentas = datosVentas.filter(f => !f.anulada).reduce((sum, f) => sum + f.total, 0);
+            const impuestoVentas = totalVentas * 0.05;
+
+            // Tabla de COMPRAS (azul marino) - Lado izquierdo
+            doc.autoTable({
+                startY: startY,
+                columns: columnas,
+                body: datosComprasPDF,
+                margin: { left: margin },
+                headStyles: { 
+                    fillColor: [43, 108, 176], // Azul marino
+                    textColor: 255,
+                    fontSize: 7
+                },
+                bodyStyles: { 
+                    fontSize: 7,
+                    cellPadding: 2
+                },
+                didParseCell: function(data) {
+                    if (data.row.raw.anulada) {
+                        data.cell.styles.fillColor = [255, 200, 200];
+                        data.cell.styles.textColor = [255, 0, 0];
+                        data.cell.styles.fontStyle = 'bold';
+                    }
+                    if (data.row.raw.nombre === "SIN MOVIMIENTO") {
+                        data.cell.styles.fontStyle = 'italic';
+                        data.cell.styles.textColor = [100, 100, 100];
+                    }
+                },
+                tableWidth: colWidth
+            });
+
+            // Guardar posición Y final de la tabla de compras
+            const comprasFinalY = doc.lastAutoTable.finalY + 5;
+
+            // Tabla de VENTAS (azul claro) - Lado derecho
+            doc.autoTable({
+                startY: startY,
+                columns: columnas,
+                body: datosVentasPDF,
+                margin: { left: pageWidth / 2 + margin / 2 },
+                headStyles: { 
+                    fillColor: [49, 130, 206], // Azul claro
+                    textColor: 255,
+                    fontSize: 7
+                },
+                bodyStyles: { 
+                    fontSize: 7,
+                    cellPadding: 2
+                },
+                didParseCell: function(data) {
+                    if (data.row.raw.anulada) {
+                        data.cell.styles.fillColor = [255, 200, 200];
+                        data.cell.styles.textColor = [255, 0, 0];
+                        data.cell.styles.fontStyle = 'bold';
+                    }
+                    if (data.row.raw.nombre === "SIN MOVIMIENTO") {
+                        data.cell.styles.fontStyle = 'italic';
+                        data.cell.styles.textColor = [100, 100, 100];
+                    }
+                },
+                tableWidth: colWidth
+            });
+
+            // Guardar posición Y final de la tabla de ventas
+            const ventasFinalY = doc.lastAutoTable.finalY + 5;
+
+            // Calcular la posición Y más baja entre las dos tablas
+            const finalY = Math.max(comprasFinalY, ventasFinalY);
+
+            // Ajustar la posición de los totales con un margen adicional
+            const totalsY = finalY + 10; // 10mm de espacio después de las tablas
+
+            // Totales (centrados y con espacio garantizado)
+            doc.setFontSize(10);
+            doc.setFont("helvetica", "bold");
+            
+            // Total Compras (centrado sobre su tabla)
+            doc.text(
+                `Total Compras: Q${totalCompras.toFixed(2)}`, 
+                margin + colWidth / 2, 
+                totalsY, 
+                { align: "center" }
+            );
+            
+            // Total Ventas (centrado sobre su tabla)
+            doc.text(
+                `Total Ventas: Q${totalVentas.toFixed(2)}`, 
+                pageWidth / 2 + margin + colWidth / 2, 
+                totalsY, 
+                { align: "center" }
+            );
+            
+            // Impuesto (centrado en toda la página)
+            doc.text(
+                `Impuesto a pagar (5%): Q${impuestoVentas.toFixed(2)}`, 
+                pageWidth / 2, 
+                totalsY + 8, // 8mm debajo de los otros totales
+                { align: "center" }
+            );
+
+            // Agregar texto "W y consultoría" en Courier al final derecho
+            doc.setFont("courier");
+            doc.setFontSize(8);
+            doc.setTextColor(100, 100, 100);
+            doc.text("W y consultoría", 
+                   pageWidth - margin - 10, 
+                   doc.internal.pageSize.getHeight() - 10, 
+                   { align: "right" });
+
+            doc.save(`Libro_Compras_Ventas_${mesNombre}_${anio}.pdf`);
+        }
+    </script>
+</body>
+</html>
